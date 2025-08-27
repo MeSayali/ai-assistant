@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Assistant | Powered by Gemini</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --primary-color: #7c3aed;
+      --primary-light: #8b5cf6;
+      --secondary-color: #10b981;
+      --dark-bg: #0f172a;
+      --dark-card: #1e293b;
+      --dark-text: #f1f5f9;
+      --light-bg: #f8fafc;
+      --light-card: #ffffff;
+      --light-text: #334155;
+      --user-msg-bg: #7c3aed;
+      --ai-msg-bg: #334155;
+      --error-color: #ef4444;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      transition: background-color 0.3s, color 0.3s;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--light-bg);
+      color: var(--light-text);
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    body.dark-mode {
+      background: var(--dark-bg);
+      color: var(--dark-text);
+    }
+
+    .chat-container {
+      width: 100%;
+      max-width: 480px;
+      height: 100vh;
+      max-height: 900px;
+      background: var(--light-card);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      overflow: hidden;
+    }
+
+    .dark-mode .chat-container {
+      background: var(--dark-card);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Header */
+    header {
+      background: var(--primary-color);
+      padding: 16px 20px;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      position: relative;
+    }
+
+    .header-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 40px;
+      height: 40px;
+      background: white;
+      border-radius: 50%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: var(--primary-color);
+      font-size: 20px;
+    }
+
+    .header-text h1 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .header-text p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .theme-toggle {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Chat area */
+    #chat-box {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      background: var(--light-bg);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dark-mode #chat-box {
+      background: var(--dark-bg);
+    }
+
+    .welcome-message {
+      text-align: center;
+      padding: 20px;
+      color: var(--light-text);
+      opacity: 0.7;
+      font-style: italic;
+    }
+
+    .dark-mode .welcome-message {
+      color: var(--dark-text);
+    }
+
+    .message {
+      display: flex;
+      max-width: 80%;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .message.user {
+      align-self: flex-end;
+    }
+
+    .message-content {
+      padding: 12px 16px;
+      border-radius: 18px;
+      line-height: 1.4;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+
+    .user .message-content {
+      background: var(--user-msg-bg);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+
+    .ai .message-content {
+      background: var(--ai-msg-bg);
+      color: white;
+      border-bottom-left-radius: 4px;
+    }
+
+    .dark-mode .ai .message-content {
+      background: #475569;
+    }
+
+    .message-info {
+      font-size: 10px;
+      opacity: 0.7;
+      margin-top: 4px;
+      display: block;
+    }
+
+    /* Typing indicator */
+    #typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 12px 16px;
+      background: var(--ai-msg-bg);
+      color: white;
+      width: fit-content;
+      border-radius: 18px;
+      margin: 0 0 16px 0;
+      border-bottom-left-radius: 4px;
+      align-items: center;
+    }
+
+    .dark-mode #typing-indicator {
+      background: #475569;
+    }
+
+    #typing-indicator span {
+      display: block;
+      width: 8px;
+      height: 8px;
+      background: white;
+      border-radius: 50%;
+      animation: blink 1.5s infinite;
+    }
+
+    #typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    #typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Footer */
+    footer {
+      padding: 16px;
+      border-top: 1px solid #e2e8f0;
+      background: var(--light-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .dark-mode footer {
+      border-top: 1px solid #334155;
+      background: var(--dark-card);
+    }
+
+    .task-selector {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .task-selector::-webkit-scrollbar {
+      height: 4px;
+    }
+
+    .task-selector::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+
+    .dark-mode .task-selector::-webkit-scrollbar-track {
+      background: #334155;
+    }
+
+    .task-selector::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    .dark-mode .task-selector::-webkit-scrollbar-thumb {
+      background: #475569;
+    }
+
+    .task-btn {
+      padding: 8px 16px;
+      border-radius: 20px;
+      border: none;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 14px;
+      white-space: nowrap;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dark-mode .task-btn {
+      background: #334155;
+      color: #cbd5e1;
+    }
+
+    .task-btn.active {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    .task-btn i {
+      font-size: 12px;
+    }
+
+    .input-area {
+      display: flex;
+      gap: 8px;
+    }
+
+    #userInput {
+      flex: 1;
+      padding: 12px 16px;
+      border-radius: 24px;
+      border: 1px solid #e2e8f0;
+      background: var(--light-card);
+      color: var(--light-text);
+      font-size: 16px;
+    }
+
+    .dark-mode #userInput {
+      background: var(--dark-card);
+      border-color: #334155;
+      color: var(--dark-text);
+    }
+
+    #userInput:focus {
+      outline: none;
+      border-color: var(--primary-light);
+    }
+
+    #sendBtn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: var(--primary-color);
+      color: white;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.2s, background 0.2s;
+    }
+
+    #sendBtn:hover {
+      background: var(--primary-light);
+      transform: scale(1.05);
+    }
+
+    #sendBtn:active {
+      transform: scale(0.95);
+    }
+
+    .powered {
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 8px;
+    }
+
+    .dark-mode .powered {
+      color: #94a3b8;
+    }
+
+    /* Animations */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes blink {
+      0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 500px) {
+      .chat-container {
+        border-radius: 0;
+        max-height: 100vh;
+      }
+      
+      .message {
+        max-width: 90%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <header>
+      <div class="header-content">
+        <div class="logo">
+          <i class="fas fa-robot"></i>
+        </div>
+        <div class="header-text">
+          <h1>AI Assistant</h1>
+          <p>Powered by Google Gemini</p>
+        </div>
+      </div>
+      <button class="theme-toggle" id="themeToggle">
+        <i class="fas fa-moon"></i>
+      </button>
+    </header>
+
+    <main id="chat-box">
+      <div class="welcome-message">
+        <p>Hello! I'm your AI assistant. How can I help you today?</p>
+      </div>
+      <!-- Messages will be added here dynamically -->
+    </main>
+
+    <div id="typing-indicator" class="hidden">
+      <i class="fas fa-robot" style="margin-right: 8px;"></i>
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+
+    <footer>
+      <div class="task-selector">
+        <button class="task-btn active" data-task="qa">
+          <i class="fas fa-question-circle"></i> Q&A
+        </button>
+        <button class="task-btn" data-task="summary">
+          <i class="fas fa-file-alt"></i> Summarize
+        </button>
+        <button class="task-btn" data-task="creative">
+          <i class="fas fa-paint-brush"></i> Creative
+        </button>
+      </div>
+      
+      <div class="input-area">
+        <input type="text" id="userInput" placeholder="Type your message..." />
+        <button id="sendBtn">
+          <i class="fas fa-paper-plane"></i>
+        </button>
+      </div>
+      
+      <p class="powered">⚡ Powered by Google Gemini</p>
+    </footer>
+  </div>
+
+  <script>
+    const chatBox = document.getElementById("chat-box");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const typingIndicator = document.getElementById("typing-indicator");
+    const themeToggle = document.getElementById("themeToggle");
+    const taskButtons = document.querySelectorAll(".task-btn");
+    
+    let currentTask = "qa";
+
+    // Initialize theme from localStorage or prefer-color-scheme
+    function initTheme() {
+      const savedTheme = localStorage.getItem('theme');
+      const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      
+      if (savedTheme === 'dark' || (!savedTheme && systemPrefersDark)) {
+        document.body.classList.add('dark-mode');
+        themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+      } else {
+        themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+      }
+    }
+
+    // Toggle theme
+    themeToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark-mode");
+      if (document.body.classList.contains("dark-mode")) {
+        localStorage.setItem('theme', 'dark');
+        themeToggle.innerHTML = '<i class="fas fa-sun"></i>';
+      } else {
+        localStorage.setItem('theme', 'light');
+        themeToggle.innerHTML = '<i class="fas fa-moon"></i>';
+      }
+    });
+
+    // Task selection
+    taskButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        // Remove active class from all buttons
+        taskButtons.forEach(btn => btn.classList.remove("active"));
+        // Add active class to clicked button
+        button.classList.add("active");
+        // Update current task
+        currentTask = button.getAttribute("data-task");
+      });
+    });
+
+    // Function to add messages to chat
+    function addMessage(message, sender) {
+      const messageDiv = document.createElement("div");
+      messageDiv.classList.add("message", sender);
+      
+      const now = new Date();
+      const timeString = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      
+      messageDiv.innerHTML = `
+        <div class="message-content">
+          ${message}
+          <span class="message-info">${sender === 'user' ? 'You' : 'AI'} • ${timeString}</span>
+        </div>
+      `;
+      
+      chatBox.appendChild(messageDiv);
+      chatBox.scrollTop = chatBox.scrollHeight; // Auto scroll to bottom
+    }
+
+    // Handle send button click
+    sendBtn.addEventListener("click", async () => {
+      await sendMessage();
+    });
+
+    // Press Enter to send
+    userInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        sendMessage();
+      }
+    });
+
+    // Send message function
+    async function sendMessage() {
+      const message = userInput.value.trim();
+      if (!message) return;
+
+      // Show user message
+      addMessage(message, "user");
+      userInput.value = "";
+
+      // Show typing indicator
+      typingIndicator.classList.remove("hidden");
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        // Send request to backend
+        const response = await fetch("/api/assistant", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task: currentTask,
+            userInput: message,
+          }),
+        });
+
+        const data = await response.json();
+
+        // Hide typing indicator
+        typingIndicator.classList.add("hidden");
+
+        if (data.result) {
+          addMessage(data.result, "ai");
+        } else {
+          addMessage("⚠️ No response from AI. Please try again.", "ai");
+        }
+      } catch (error) {
+        typingIndicator.classList.add("hidden");
+        addMessage("❌ Error connecting to the server. Please check your connection.", "ai");
+      }
+    }
+
+    // Initialize theme on load
+    initTheme();
+    
+    // Focus input field on load
+    userInput.focus();
+  </script>
+</body>
+</html>
