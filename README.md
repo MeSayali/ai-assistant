@@ -95,8 +95,6 @@ Server will run at  `http://localhost:5000`
 * Summarize Text:Paste long text → AI returns a short summary.
 * Creative Mode:"Write a poem about rain" → AI generates poetry 
 
-License
-
 This project is licensed under the **ISC License**.
 Free to use, modify, and learn from.
 
